@@ -14,6 +14,7 @@ list_alerts, list_vaults.
 
 Write tools: create_plan, update_plan, delete_plan, apply_plan, revoke_plan — thin passthrough to
 `/api/policy_management/v4/policies` and `/applications`; the vendor API's own validation errors
-(`issues[]`) are returned as-is. The exact `settings` schema for a working weekly backup schedule
-and the backup destination/vault field are not fully reverse-engineered yet (see the calling
-project's own notes for known-working fragments and open gotchas).
+(`issues[]`) are returned as-is. The `settings` schema is documented by the vendor's own (easy to
+miss) OpenAPI reference at https://cb-api.cyberprotect.ru — see create_plan's docstring for the
+exact download URL pattern and the two gotchas that differ from the superficially similar Acronis
+Cyber Protect cloud API docs (weekday casing, required destination field).

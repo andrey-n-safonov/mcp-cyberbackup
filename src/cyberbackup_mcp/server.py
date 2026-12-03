@@ -180,12 +180,16 @@ async def create_plan(site: str, policy: list[dict]) -> str:
     """Create a protection plan: a policy.protection.total root plus its child policies
     (e.g. policy.backup.machine) in one call, linked via parent_ids. Each dict needs at
     least id (client-generated uuid4), type, origin ("upstream"), enabled, name (root only).
-    A child typically also needs source_type ("machines"), settings_schema ("2.0") and
-    settings (vendor-specific; see docs/projects/cyberbackup/reference.md "API плана" for
-    known-working fragments and open gotchas — weekday encoding for weekly schedules and
-    the backup destination/vault field are not yet confirmed). The vendor API returns 422
-    with an issues[] array describing exactly what is missing/wrong; nothing is persisted
-    on a 422 (confirmed empirically). POST /api/policy_management/v4/policies."""
+    A backup child (e.g. policy.backup.machine) also needs source_type ("machines"),
+    settings_schema ("2.0") and settings — see the vendor's own OpenAPI schema at
+    https://cb-api.cyberprotect.ru/policies (download pattern: /<section>/v1/openapi_<code>.json,
+    the policies section has a vendor typo: /policies/v1/oopenapi_pm.json) for the authoritative
+    field list; the calling project's docs/projects/cyberbackup/reference.md "API планов защиты"
+    section has a working example and two confirmed gotchas vs. the superficially similar Acronis
+    Cyber Protect cloud docs: weekday values are UPPERCASE ("MON" not "mon"), and settings.destination
+    (archive location + retention) is required — its absence is what an empty-LocationType error means.
+    The vendor API returns 422 with an issues[] array describing exactly what is missing/wrong;
+    nothing is persisted on a 422 (confirmed empirically). POST /api/policy_management/v4/policies."""
     response = await _request(site, "POST", "/api/policy_management/v4/policies", json_body={"subject": {"policy": policy}})
     return _write_result(response)
 
