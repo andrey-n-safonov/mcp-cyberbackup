@@ -1,7 +1,8 @@
-"""Read-only MCP server for Cyber Backup 19 management servers.
+"""Control-plane MCP server for Cyber Backup 19 management servers.
 
-Only GET requests are made (plus the token request). Use an account with the
-monitoring (read-only) role. One section per site in the config file:
+Read and write (protection plans/policies, applying/revoking them). Use an
+account with the Administrator role — plan writes need it. One section per
+site in the config file:
 
     [DEFAULT]
     proxy = socks5://127.0.0.1:1080
@@ -9,7 +10,7 @@ monitoring (read-only) role. One section per site in the config file:
 
     [site1]
     url = https://cyberbackup-ms01.example.com:9877
-    user = monitor
+    user = admin
 
 The password of a site comes from CYBERBACKUP_<SITE>_PASSWORD.
 """
@@ -79,17 +80,29 @@ async def _token(client: httpx.AsyncClient, site: configparser.SectionProxy) -> 
     return body["access_token"]
 
 
-async def _get(site_name: str, path: str, params: dict | None = None) -> dict:
+async def _request(site_name: str, method: str, path: str, params: dict | None = None,
+                    json_body: dict | None = None) -> httpx.Response:
     site = _site(site_name)
     async with _client(site) as client:
         headers = {"Authorization": f"Bearer {await _token(client, site)}"}
-        response = await client.get(path, params=params, headers=headers)
+        response = await client.request(method, path, params=params, json=json_body, headers=headers)
         if response.status_code == 401:
             _tokens.pop(site.name, None)
             headers = {"Authorization": f"Bearer {await _token(client, site)}"}
-            response = await client.get(path, params=params, headers=headers)
-        response.raise_for_status()
-        return response.json()
+            response = await client.request(method, path, params=params, json=json_body, headers=headers)
+        return response
+
+
+async def _get(site_name: str, path: str, params: dict | None = None) -> dict:
+    response = await _request(site_name, "GET", path, params=params)
+    response.raise_for_status()
+    return response.json()
+
+
+def _write_result(response: httpx.Response) -> str:
+    # vendor API returns issues[] with HTTP 2xx on partial failure too — surface the body either way
+    body = response.text
+    return f"HTTP {response.status_code}\n{body}" if body else f"HTTP {response.status_code} (no body)"
 
 
 def _more(data: dict, shown: int) -> str:
@@ -160,6 +173,59 @@ async def list_plans(site: str = "") -> str:
                 f"{policy.get('name')}  type={policy.get('type')}  enabled={policy.get('enabled')}  id={policy.get('id')}"
             )
     return "\n".join(lines) or "No protection plans."
+
+
+@mcp.tool()
+async def create_plan(site: str, policy: list[dict]) -> str:
+    """Create a protection plan: a policy.protection.total root plus its child policies
+    (e.g. policy.backup.machine) in one call, linked via parent_ids. Each dict needs at
+    least id (client-generated uuid4), type, origin ("upstream"), enabled, name (root only).
+    A child typically also needs source_type ("machines"), settings_schema ("2.0") and
+    settings (vendor-specific; see docs/projects/cyberbackup/reference.md "API плана" for
+    known-working fragments and open gotchas — weekday encoding for weekly schedules and
+    the backup destination/vault field are not yet confirmed). The vendor API returns 422
+    with an issues[] array describing exactly what is missing/wrong; nothing is persisted
+    on a 422 (confirmed empirically). POST /api/policy_management/v4/policies."""
+    response = await _request(site, "POST", "/api/policy_management/v4/policies", json_body={"subject": {"policy": policy}})
+    return _write_result(response)
+
+
+@mcp.tool()
+async def update_plan(site: str, policy_id: str, patch: dict) -> str:
+    """Patch one field set on an existing policy/plan (e.g. {"enabled": false} to disable
+    it). PATCH /api/policy_management/v4/policies/{policy_id}, body {"subject":{"policy":[patch]}}."""
+    response = await _request(site, "PATCH", f"/api/policy_management/v4/policies/{policy_id}",
+                               json_body={"subject": {"policy": [patch]}})
+    return _write_result(response)
+
+
+@mcp.tool()
+async def delete_plan(site: str, policy_id: str) -> str:
+    """Delete one plan/policy by id (also removes its children). Irreversible — list_plans
+    first to confirm the id and name. DELETE /api/policy_management/v4/policies/{policy_id}."""
+    response = await _request(site, "DELETE", f"/api/policy_management/v4/policies/{policy_id}")
+    return _write_result(response)
+
+
+@mcp.tool()
+async def apply_plan(site: str, policy_id: str, resource_ids: list[str]) -> str:
+    """Apply (assign) a plan to one or more resources (machines/VMs) — the step that makes
+    a created plan actually protect something. POST /api/policy_management/v4/applications,
+    body {"policy_id":..., "context":{"items": resource_ids}}."""
+    response = await _request(site, "POST", "/api/policy_management/v4/applications",
+                               json_body={"policy_id": policy_id, "context": {"items": resource_ids}})
+    return _write_result(response)
+
+
+@mcp.tool()
+async def revoke_plan(site: str, policy_id: str, context_id: str) -> str:
+    """Revoke (unassign) a plan from a resource. context_id is the resource's id as applied
+    (see list_plans/applications; not yet confirmed how to pass several at once — vendor docs
+    suggest context_id=or(id1,id2) but this is unverified on this installation).
+    DELETE /api/policy_management/v4/applications?policy_id=...&context_id=..."""
+    response = await _request(site, "DELETE", "/api/policy_management/v4/applications",
+                               params={"policy_id": policy_id, "context_id": context_id})
+    return _write_result(response)
 
 
 async def _history(site: str, path: str, limit: int, failed_only: bool) -> str:
