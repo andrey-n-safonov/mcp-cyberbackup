@@ -7,6 +7,9 @@ site in the config file:
     [DEFAULT]
     proxy = socks5://127.0.0.1:1080
     ca_file = /path/to/issuing-ca.crt
+    ; ssh_host takes priority over proxy: own ssh subprocess per MCP server
+    ; (local forward to a unix socket), torn down on exit.
+    ; ssh_host = jumpbox.example.com
 
     [site1]
     url = https://cyberbackup-ms01.example.com:9877
@@ -20,13 +23,28 @@ import os
 import ssl
 import time
 
+from contextlib import asynccontextmanager
+
 import httpx
 from httpx_socks import AsyncProxyTransport
 from mcp.server.fastmcp import FastMCP
 
-mcp = FastMCP("cyberbackup")
+from .ssh_forward import SSHForward
+
+
+@asynccontextmanager
+async def _lifespan(_server):
+    try:
+        yield {}
+    finally:
+        for forward in _ssh_forwards.values():
+            await forward.close()
+
+
+mcp = FastMCP("cyberbackup", lifespan=_lifespan)
 
 _tokens: dict[str, tuple[str, float]] = {}
+_ssh_forwards: dict[str, SSHForward] = {}
 
 
 def _config() -> configparser.ConfigParser:
@@ -49,12 +67,20 @@ def _site(name: str) -> configparser.SectionProxy:
     return config[name]
 
 
-def _client(site: configparser.SectionProxy) -> httpx.AsyncClient:
+async def _client(site: configparser.SectionProxy) -> httpx.AsyncClient:
     context = ssl.create_default_context()
     if site.get("ca_file"):
         context.load_verify_locations(os.path.expanduser(site["ca_file"]))
     kwargs: dict = {"base_url": site["url"], "timeout": 60.0}
-    if site.get("proxy"):
+    ssh_host = site.get("ssh_host", "").strip()
+    if ssh_host:
+        forward = _ssh_forwards.get(site.name)
+        if forward is None:
+            forward = SSHForward(ssh_host, site["url"])
+            _ssh_forwards[site.name] = forward
+        socket_path = await forward.socket_path()
+        kwargs["transport"] = httpx.AsyncHTTPTransport(uds=socket_path, verify=context)
+    elif site.get("proxy"):
         kwargs["transport"] = AsyncProxyTransport.from_url(site["proxy"], verify=context)
     else:
         kwargs["verify"] = context
@@ -83,7 +109,7 @@ async def _token(client: httpx.AsyncClient, site: configparser.SectionProxy) -> 
 async def _request(site_name: str, method: str, path: str, params: dict | None = None,
                     json_body: dict | None = None) -> httpx.Response:
     site = _site(site_name)
-    async with _client(site) as client:
+    async with await _client(site) as client:
         headers = {"Authorization": f"Bearer {await _token(client, site)}"}
         response = await client.request(method, path, params=params, json=json_body, headers=headers)
         if response.status_code == 401:
@@ -229,6 +255,18 @@ async def revoke_plan(site: str, policy_id: str, context_id: str) -> str:
     DELETE /api/policy_management/v4/applications?policy_id=...&context_id=..."""
     response = await _request(site, "DELETE", "/api/policy_management/v4/applications",
                                params={"policy_id": policy_id, "context_id": context_id})
+    return _write_result(response)
+
+
+@mcp.tool()
+async def run_plan(site: str, policy_id: str) -> str:
+    """Trigger a plan's root (policy.protection.total) policy_id to run now, on all resources
+    it is applied to, without waiting for its schedule. Not the same base path as the other
+    policy_management/v4 calls — this endpoint only exists at /api/v1/, confirmed empirically
+    (project docs/projects/cyberbackup/reference.md "Ручной запуск плана"). Returns 202 Accepted
+    with no body on success; check list_tasks/list_activities afterwards for the actual result."""
+    response = await _request(site, "POST", "/api/v1/policy_applications:run",
+                               json_body={"state": "RUNNING", "policy_id": policy_id})
     return _write_result(response)
 
 
