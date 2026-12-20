@@ -1,0 +1,926 @@
+{
+ "weekly_custom_full_sat": {
+  "Name": "SiteA Weekly",
+  "Enabled": 1,
+  "Options": {
+   "BackupOptions": {
+    "Additional": {
+     "WeeklyBackupDay": 0
+    },
+    "IncrementalBackup": {
+     "CbtUsage": 0,
+     "FastBackup": false
+    },
+    "VMBackup": {
+     "Snapshot": {
+      "Quiesce": false
+     }
+    }
+   }
+  },
+  "Route": {
+   "Stages": [
+    {
+     "ArchiveName": "[machine name]-SiteAWeekly",
+     "LocationUri": "//192.0.2.10/cyberbackup-site-a/",
+     "Configuration": {
+      "StagingRulesSet": [
+       {
+        "DeleteOlderBackupsTimePeriod": {
+         "PeriodType": 4,
+         "Value": 21
+        },
+        "AfterBackup": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "Scheme": {
+   "Parameters": {
+    "Items": [
+     {
+      "Kind": {
+       "DataType": 0,
+       "Type": 0
+      },
+      "Schedule": {
+       "Alarms": [
+        {
+         "Alarm": {
+          "OnceADayFlag": false,
+          "impl": {
+           "BeginDate": {
+            "Day": 0,
+            "Month": 0,
+            "Year": 0
+           },
+           "Calendar": {
+            "Calendar": {
+             "impl": {
+              "Days": 63,
+              "WeekInterval": 0
+             },
+             "polyType": 2
+            }
+           },
+           "Distribution": {
+            "Enabled": false,
+            "Interval": 0,
+            "Method": 0
+           },
+           "EndDate": {
+            "Day": 0,
+            "Month": 0,
+            "Year": 0
+           },
+           "MachineWake": false,
+           "RepeatAtDay": {
+            "EndTime": {
+             "Hour": 0,
+             "Minute": 0,
+             "Second": 0
+            },
+            "TimeInterval": 0
+           },
+           "RunLater": false,
+           "SkipOccurrences": 0,
+           "StartTime": {
+            "Hour": 23,
+            "Minute": 0,
+            "Second": 0
+           },
+           "StartTimeDelay": 0,
+           "UtcBasedSettings": false
+          },
+          "polyType": 1
+         }
+        }
+       ],
+       "Conditions": [],
+       "MaxDelayPeriod": 0,
+       "MaxRetries": 0,
+       "PreventFromSleeping": false,
+       "RetryPeriod": 0,
+       "Type": 2,
+       "Unique": false,
+       "WaitActionType": 0
+      }
+     }
+    ]
+   },
+   "ScheduleItems": null,
+   "Type": 5
+  },
+  "__cache": {
+   "Locations": [
+    {
+     "DisplayName": "cyberbackup-site-a",
+     "Type": "network_share"
+    }
+   ]
+  }
+ },
+ "daily_incr_sun_fri": {
+  "Name": "SiteA Daily",
+  "Enabled": 1,
+  "Options": {
+   "BackupOptions": {
+    "Additional": {
+     "WeeklyBackupDay": 0
+    },
+    "IncrementalBackup": {
+     "CbtUsage": 0,
+     "FastBackup": false
+    },
+    "VMBackup": {
+     "Snapshot": {
+      "Quiesce": false
+     }
+    }
+   }
+  },
+  "Route": {
+   "Stages": [
+    {
+     "ArchiveName": "[machine name]-SiteADaily",
+     "LocationUri": "//192.0.2.10/cyberbackup-site-a/",
+     "Configuration": {
+      "StagingRulesSet": [
+       {
+        "DeleteOlderBackupsTimePeriod": {
+         "PeriodType": 4,
+         "Value": 21
+        },
+        "AfterBackup": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "Scheme": {
+   "Parameters": {
+    "BackupSchedule": {
+     "Kind": {
+      "DataType": 0,
+      "Type": 0
+     },
+     "Schedule": {
+      "Alarms": [
+       {
+        "Alarm": {
+         "OnceADayFlag": false,
+         "impl": {
+          "BeginDate": {
+           "Day": 0,
+           "Month": 0,
+           "Year": 0
+          },
+          "Calendar": {
+           "Calendar": {
+            "impl": {
+             "Days": 64,
+             "WeekInterval": 0
+            },
+            "polyType": 2
+           }
+          },
+          "Distribution": {
+           "Enabled": false,
+           "Interval": 0,
+           "Method": 0
+          },
+          "EndDate": {
+           "Day": 0,
+           "Month": 0,
+           "Year": 0
+          },
+          "MachineWake": false,
+          "RepeatAtDay": {
+           "EndTime": {
+            "Hour": 0,
+            "Minute": 0,
+            "Second": 0
+           },
+           "TimeInterval": 0
+          },
+          "RunLater": false,
+          "SkipOccurrences": 0,
+          "StartTime": {
+           "Hour": 23,
+           "Minute": 0,
+           "Second": 0
+          },
+          "StartTimeDelay": 0,
+          "UtcBasedSettings": false
+         },
+         "polyType": 1
+        }
+       }
+      ],
+      "Conditions": [],
+      "MaxDelayPeriod": 0,
+      "MaxRetries": 0,
+      "PreventFromSleeping": false,
+      "RetryPeriod": 0,
+      "Type": 2,
+      "Unique": false,
+      "WaitActionType": 0
+     }
+    },
+    "BackupTypeRule": 1
+   },
+   "ScheduleItems": null,
+   "Type": 21
+  },
+  "__cache": {
+   "Locations": [
+    {
+     "DisplayName": "cyberbackup-site-a",
+     "Type": "network_share"
+    }
+   ]
+  }
+ },
+ "calib_weekly_full_daily_incr": {
+  "Name": "TEST calib WEEKLY_FULL_DAILY_INCR",
+  "Enabled": 1,
+  "Options": {
+   "BackupOptions": {
+    "Additional": {
+     "WeeklyBackupDay": 6
+    },
+    "IncrementalBackup": {
+     "CbtUsage": 0,
+     "FastBackup": false
+    },
+    "VMBackup": {
+     "Snapshot": {
+      "Quiesce": false
+     }
+    }
+   }
+  },
+  "Route": {
+   "Stages": [
+    {
+     "ArchiveName": "[machine name]-CalibW",
+     "LocationUri": "//192.0.2.10/cyberbackup-site-a/",
+     "Configuration": {
+      "StagingRulesSet": [
+       {
+        "DeleteOlderBackupsTimePeriod": {
+         "PeriodType": 4,
+         "Value": 21
+        },
+        "AfterBackup": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "Scheme": {
+   "Parameters": {
+    "BackupSchedule": {
+     "Kind": {
+      "DataType": 0,
+      "Type": 0
+     },
+     "Schedule": {
+      "Alarms": [
+       {
+        "Alarm": {
+         "OnceADayFlag": false,
+         "impl": {
+          "BeginDate": {
+           "Day": 0,
+           "Month": 0,
+           "Year": 0
+          },
+          "Calendar": {
+           "Calendar": {
+            "impl": {
+             "Days": 0,
+             "WeekInterval": 0
+            },
+            "polyType": 2
+           }
+          },
+          "Distribution": {
+           "Enabled": false,
+           "Interval": 0,
+           "Method": 0
+          },
+          "EndDate": {
+           "Day": 0,
+           "Month": 0,
+           "Year": 0
+          },
+          "MachineWake": false,
+          "RepeatAtDay": {
+           "EndTime": {
+            "Hour": 0,
+            "Minute": 0,
+            "Second": 0
+           },
+           "TimeInterval": 0
+          },
+          "RunLater": false,
+          "SkipOccurrences": 0,
+          "StartTime": {
+           "Hour": 23,
+           "Minute": 0,
+           "Second": 0
+          },
+          "StartTimeDelay": 0,
+          "UtcBasedSettings": false
+         },
+         "polyType": 1
+        }
+       }
+      ],
+      "Conditions": [],
+      "MaxDelayPeriod": 0,
+      "MaxRetries": 0,
+      "PreventFromSleeping": false,
+      "RetryPeriod": 0,
+      "Type": 2,
+      "Unique": false,
+      "WaitActionType": 0
+     }
+    },
+    "BackupTypeRule": 1
+   },
+   "ScheduleItems": null,
+   "Type": 22
+  },
+  "__cache": {
+   "Locations": [
+    {
+     "DisplayName": "cyberbackup-site-a",
+     "Type": "network_share"
+    }
+   ]
+  }
+ },
+ "calib_custom_full_sat_incr_sun_fri": {
+  "Name": "TEST calib CUSTOM FULL+INCR",
+  "Enabled": 1,
+  "Options": {
+   "BackupOptions": {
+    "Additional": {
+     "WeeklyBackupDay": 0
+    },
+    "IncrementalBackup": {
+     "CbtUsage": 0,
+     "FastBackup": false
+    },
+    "VMBackup": {
+     "Snapshot": {
+      "Quiesce": false
+     }
+    }
+   }
+  },
+  "Route": {
+   "Stages": [
+    {
+     "ArchiveName": "[machine name]-CalibC",
+     "LocationUri": "//192.0.2.10/cyberbackup-site-a/",
+     "Configuration": {
+      "StagingRulesSet": [
+       {
+        "DeleteOlderBackupsTimePeriod": {
+         "PeriodType": 4,
+         "Value": 21
+        },
+        "AfterBackup": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "Scheme": {
+   "Parameters": {
+    "Items": [
+     {
+      "Kind": {
+       "DataType": 0,
+       "Type": 0
+      },
+      "Schedule": {
+       "Alarms": [
+        {
+         "Alarm": {
+          "OnceADayFlag": false,
+          "impl": {
+           "BeginDate": {
+            "Day": 0,
+            "Month": 0,
+            "Year": 0
+           },
+           "Calendar": {
+            "Calendar": {
+             "impl": {
+              "Days": 63,
+              "WeekInterval": 0
+             },
+             "polyType": 2
+            }
+           },
+           "Distribution": {
+            "Enabled": false,
+            "Interval": 0,
+            "Method": 0
+           },
+           "EndDate": {
+            "Day": 0,
+            "Month": 0,
+            "Year": 0
+           },
+           "MachineWake": false,
+           "RepeatAtDay": {
+            "EndTime": {
+             "Hour": 0,
+             "Minute": 0,
+             "Second": 0
+            },
+            "TimeInterval": 0
+           },
+           "RunLater": false,
+           "SkipOccurrences": 0,
+           "StartTime": {
+            "Hour": 22,
+            "Minute": 30,
+            "Second": 0
+           },
+           "StartTimeDelay": 0,
+           "UtcBasedSettings": false
+          },
+          "polyType": 1
+         }
+        }
+       ],
+       "Conditions": [],
+       "MaxDelayPeriod": 0,
+       "MaxRetries": 0,
+       "PreventFromSleeping": false,
+       "RetryPeriod": 0,
+       "Type": 2,
+       "Unique": false,
+       "WaitActionType": 0
+      }
+     },
+     {
+      "Kind": {
+       "DataType": 0,
+       "Type": 1
+      },
+      "Schedule": {
+       "Alarms": [
+        {
+         "Alarm": {
+          "OnceADayFlag": false,
+          "impl": {
+           "BeginDate": {
+            "Day": 0,
+            "Month": 0,
+            "Year": 0
+           },
+           "Calendar": {
+            "Calendar": {
+             "impl": {
+              "Days": 64,
+              "WeekInterval": 0
+             },
+             "polyType": 2
+            }
+           },
+           "Distribution": {
+            "Enabled": false,
+            "Interval": 0,
+            "Method": 0
+           },
+           "EndDate": {
+            "Day": 0,
+            "Month": 0,
+            "Year": 0
+           },
+           "MachineWake": false,
+           "RepeatAtDay": {
+            "EndTime": {
+             "Hour": 0,
+             "Minute": 0,
+             "Second": 0
+            },
+            "TimeInterval": 0
+           },
+           "RunLater": false,
+           "SkipOccurrences": 0,
+           "StartTime": {
+            "Hour": 23,
+            "Minute": 15,
+            "Second": 0
+           },
+           "StartTimeDelay": 0,
+           "UtcBasedSettings": false
+          },
+          "polyType": 1
+         }
+        }
+       ],
+       "Conditions": [],
+       "MaxDelayPeriod": 0,
+       "MaxRetries": 0,
+       "PreventFromSleeping": false,
+       "RetryPeriod": 0,
+       "Type": 2,
+       "Unique": false,
+       "WaitActionType": 0
+      }
+     }
+    ]
+   },
+   "ScheduleItems": null,
+   "Type": 5
+  },
+  "__cache": {
+   "Locations": [
+    {
+     "DisplayName": "cyberbackup-site-a",
+     "Type": "network_share"
+    }
+   ]
+  }
+ },
+ "calib_always_full_weekly_sat": {
+  "Name": "TEST calib ALWAYS_FULL",
+  "Enabled": 1,
+  "Options": {
+   "BackupOptions": {
+    "Additional": {
+     "WeeklyBackupDay": 0
+    },
+    "IncrementalBackup": {
+     "CbtUsage": 0,
+     "FastBackup": false
+    },
+    "VMBackup": {
+     "Snapshot": {
+      "Quiesce": false
+     }
+    }
+   }
+  },
+  "Route": {
+   "Stages": [
+    {
+     "ArchiveName": "[machine name]-CalibA",
+     "LocationUri": "//192.0.2.10/cyberbackup-site-a/",
+     "Configuration": {
+      "StagingRulesSet": [
+       {
+        "DeleteOlderBackupsTimePeriod": {
+         "PeriodType": 4,
+         "Value": 21
+        },
+        "AfterBackup": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "Scheme": {
+   "Parameters": {
+    "BackupSchedule": {
+     "Kind": {
+      "DataType": 0,
+      "Type": 0
+     },
+     "Schedule": {
+      "Alarms": [
+       {
+        "Alarm": {
+         "OnceADayFlag": false,
+         "impl": {
+          "BeginDate": {
+           "Day": 0,
+           "Month": 0,
+           "Year": 0
+          },
+          "Calendar": {
+           "Calendar": {
+            "impl": {
+             "Days": 63,
+             "WeekInterval": 0
+            },
+            "polyType": 2
+           }
+          },
+          "Distribution": {
+           "Enabled": false,
+           "Interval": 0,
+           "Method": 0
+          },
+          "EndDate": {
+           "Day": 0,
+           "Month": 0,
+           "Year": 0
+          },
+          "MachineWake": false,
+          "RepeatAtDay": {
+           "EndTime": {
+            "Hour": 0,
+            "Minute": 0,
+            "Second": 0
+           },
+           "TimeInterval": 0
+          },
+          "RunLater": false,
+          "SkipOccurrences": 0,
+          "StartTime": {
+           "Hour": 23,
+           "Minute": 0,
+           "Second": 0
+          },
+          "StartTimeDelay": 0,
+          "UtcBasedSettings": false
+         },
+         "polyType": 1
+        }
+       }
+      ],
+      "Conditions": [],
+      "MaxDelayPeriod": 0,
+      "MaxRetries": 0,
+      "PreventFromSleeping": false,
+      "RetryPeriod": 0,
+      "Type": 4,
+      "Unique": false,
+      "WaitActionType": 0
+     }
+    },
+    "BackupTypeRule": 0
+   },
+   "ScheduleItems": null,
+   "Type": 20
+  },
+  "__cache": {
+   "Locations": [
+    {
+     "DisplayName": "cyberbackup-site-a",
+     "Type": "network_share"
+    }
+   ]
+  }
+ },
+ "vor_weekly_incr_sat": {
+  "Name": "SiteB Weekly",
+  "Enabled": 1,
+  "Options": {
+   "BackupOptions": {
+    "Additional": {
+     "WeeklyBackupDay": 0
+    },
+    "IncrementalBackup": {
+     "CbtUsage": 1,
+     "FastBackup": false
+    },
+    "VMBackup": {
+     "Snapshot": {
+      "Quiesce": false
+     }
+    }
+   }
+  },
+  "Route": {
+   "Stages": [
+    {
+     "ArchiveName": "[machine name]-SiteBWeekly",
+     "LocationUri": "//192.0.2.20/cyberbackup-site-b/",
+     "Configuration": {
+      "StagingRulesSet": [
+       {
+        "DeleteOlderBackupsTimePeriod": {
+         "PeriodType": 4,
+         "Value": 21
+        },
+        "AfterBackup": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "Scheme": {
+   "Parameters": {
+    "BackupSchedule": {
+     "Kind": {
+      "DataType": 0,
+      "Type": 0
+     },
+     "Schedule": {
+      "Alarms": [
+       {
+        "Alarm": {
+         "OnceADayFlag": false,
+         "impl": {
+          "BeginDate": {
+           "Day": 0,
+           "Month": 0,
+           "Year": 0
+          },
+          "Calendar": {
+           "Calendar": {
+            "impl": {
+             "Days": 63,
+             "WeekInterval": 0
+            },
+            "polyType": 2
+           }
+          },
+          "Distribution": {
+           "Enabled": false,
+           "Interval": 0,
+           "Method": 0
+          },
+          "EndDate": {
+           "Day": 0,
+           "Month": 0,
+           "Year": 0
+          },
+          "MachineWake": false,
+          "RepeatAtDay": {
+           "EndTime": {
+            "Hour": 0,
+            "Minute": 0,
+            "Second": 0
+           },
+           "TimeInterval": 0
+          },
+          "RunLater": false,
+          "SkipOccurrences": 0,
+          "StartTime": {
+           "Hour": 23,
+           "Minute": 0,
+           "Second": 0
+          },
+          "StartTimeDelay": 0,
+          "UtcBasedSettings": false
+         },
+         "polyType": 1
+        }
+       }
+      ],
+      "Conditions": [],
+      "MaxDelayPeriod": 0,
+      "MaxRetries": 0,
+      "PreventFromSleeping": false,
+      "RetryPeriod": 0,
+      "Type": 2,
+      "Unique": false,
+      "WaitActionType": 0
+     }
+    },
+    "BackupTypeRule": 1
+   },
+   "ScheduleItems": null,
+   "Type": 21
+  },
+  "__cache": {
+   "Locations": [
+    {
+     "DisplayName": "cyberbackup-site-b",
+     "Type": "network_share"
+    }
+   ]
+  }
+ },
+ "vor_daily_incr_sun_fri": {
+  "Name": "SiteB Daily",
+  "Enabled": 1,
+  "Options": {
+   "BackupOptions": {
+    "Additional": {
+     "WeeklyBackupDay": 0
+    },
+    "IncrementalBackup": {
+     "CbtUsage": 0,
+     "FastBackup": false
+    },
+    "VMBackup": {
+     "Snapshot": {
+      "Quiesce": false
+     }
+    }
+   }
+  },
+  "Route": {
+   "Stages": [
+    {
+     "ArchiveName": "[machine name]-SiteBDaily",
+     "LocationUri": "//192.0.2.20/cyberbackup-site-b/",
+     "Configuration": {
+      "StagingRulesSet": [
+       {
+        "DeleteOlderBackupsTimePeriod": {
+         "PeriodType": 4,
+         "Value": 21
+        },
+        "AfterBackup": true
+       }
+      ]
+     }
+    }
+   ]
+  },
+  "Scheme": {
+   "Parameters": {
+    "BackupSchedule": {
+     "Kind": {
+      "DataType": 0,
+      "Type": 0
+     },
+     "Schedule": {
+      "Alarms": [
+       {
+        "Alarm": {
+         "OnceADayFlag": false,
+         "impl": {
+          "BeginDate": {
+           "Day": 0,
+           "Month": 0,
+           "Year": 0
+          },
+          "Calendar": {
+           "Calendar": {
+            "impl": {
+             "Days": 64,
+             "WeekInterval": 0
+            },
+            "polyType": 2
+           }
+          },
+          "Distribution": {
+           "Enabled": false,
+           "Interval": 0,
+           "Method": 0
+          },
+          "EndDate": {
+           "Day": 0,
+           "Month": 0,
+           "Year": 0
+          },
+          "MachineWake": false,
+          "RepeatAtDay": {
+           "EndTime": {
+            "Hour": 0,
+            "Minute": 0,
+            "Second": 0
+           },
+           "TimeInterval": 0
+          },
+          "RunLater": false,
+          "SkipOccurrences": 0,
+          "StartTime": {
+           "Hour": 23,
+           "Minute": 0,
+           "Second": 0
+          },
+          "StartTimeDelay": 0,
+          "UtcBasedSettings": false
+         },
+         "polyType": 1
+        }
+       }
+      ],
+      "Conditions": [],
+      "MaxDelayPeriod": 0,
+      "MaxRetries": 0,
+      "PreventFromSleeping": false,
+      "RetryPeriod": 0,
+      "Type": 2,
+      "Unique": false,
+      "WaitActionType": 0
+     }
+    },
+    "BackupTypeRule": 1
+   },
+   "ScheduleItems": null,
+   "Type": 21
+  },
+  "__cache": {
+   "Locations": [
+    {
+     "DisplayName": "cyberbackup-site-b",
+     "Type": "network_share"
+    }
+   ]
+  }
+ }
+}

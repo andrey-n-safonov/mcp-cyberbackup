@@ -29,6 +29,7 @@ import httpx
 from httpx_socks import AsyncProxyTransport
 from mcp.server.fastmcp import FastMCP
 
+from .schedule import decode_plan, format_plan, strip
 from .ssh_forward import SSHForward
 
 
@@ -202,6 +203,113 @@ async def list_plans(site: str = "") -> str:
 
 
 @mcp.tool()
+async def get_plan(site: str, policy_id: str) -> str:
+    """Full raw JSON of one policy/plan by id, including its settings (archive, scheduling,
+    destination, error_handling, silent_mode_enabled, ...) — needed before a safe PATCH via
+    update_plan, since the vendor API's merge-vs-replace semantics for nested fields like
+    "settings" aren't documented. GET /api/policy_management/v4/policies, filtered client-side
+    (no documented single-item GET)."""
+    import json
+    data = await _get(site, "/api/policy_management/v4/policies", {"include_settings": "true"})
+    for item in (data.get("items") or []):
+        for policy in (item.get("policy") or [item]):
+            if policy.get("id") == policy_id:
+                return json.dumps(policy, indent=2, ensure_ascii=False)
+    return f"No policy with id {policy_id}."
+
+
+@mcp.tool()
+async def get_plan_single(site: str, policy_id: str) -> str:
+    """Diagnostic: GET /api/policy_management/v4/policies/{policy_id}?include_settings=true
+    (singular endpoint, as opposed to get_plan's listing-based lookup) — checking whether this
+    form returns settings in the public schema instead of the internal legacyPlan/Gtob blob."""
+    import json
+    data = await _get(site, f"/api/policy_management/v4/policies/{policy_id}", {"include_settings": "true"})
+    return json.dumps(data, indent=2, ensure_ascii=False)
+
+
+@mcp.tool()
+async def get_plan_schedule(site: str, policy_id: str = "") -> str:
+    """Read-only summary of machine-backup schedules under protection roots.
+
+    Decoding is reverse-engineered from the typed legacyPlan tree. Codes not
+    in the verified decoding table are shown as ?<n>. Times are server-local
+    unless explicitly suffixed UTC. Optionally select one backup child by its
+    id, or all backup children under a root by passing the root id.
+    """
+    import json
+
+    data = await _get(
+        site,
+        "/api/policy_management/v4/policies",
+        {"include_settings": "true"},
+    )
+
+    roots = {}
+    backups = []
+    for item in (data.get("items") or []):
+        for policy in (item.get("policy") or [item]):
+            policy_type = policy.get("type")
+            if policy_type == "policy.protection.total":
+                roots[policy.get("id")] = policy
+            elif policy_type == "policy.backup.machine":
+                backups.append(policy)
+
+    blocks = []
+    for child in backups:
+        parent_ids = child.get("parent_ids")
+        root_id = (
+            parent_ids[0]
+            if isinstance(parent_ids, list) and parent_ids
+            else None
+        )
+        if (
+            policy_id
+            and child.get("id") != policy_id
+            and root_id != policy_id
+        ):
+            continue
+
+        name = str(child.get("name") or child.get("id") or "?")
+        root = roots.get(root_id)
+        root_enabled = root.get("enabled") if root else None
+        settings = child.get("settings")
+        plan_text = (
+            settings.get("plan") if isinstance(settings, dict) else None
+        )
+
+        if not isinstance(plan_text, str) or not plan_text.strip():
+            blocks.append(
+                f"{name}: skipped (settings.plan is absent or not a JSON string)."
+            )
+            continue
+
+        try:
+            parsed = json.loads(plan_text)
+            if not isinstance(parsed, dict):
+                raise ValueError("plan JSON is not an object")
+            legacy_plan = strip(parsed.get("legacyPlan"))
+            if not isinstance(legacy_plan, dict):
+                raise ValueError("legacyPlan is missing or not an object")
+            decoded = decode_plan(legacy_plan)
+            blocks.append(format_plan(
+                name,
+                decoded,
+                child.get("enabled"),
+                root_enabled,
+            ))
+        except Exception as exc:
+            # One malformed policy must not prevent decoding the others.
+            blocks.append(f"{name}: skipped (invalid settings.plan: {exc}).")
+
+    if blocks:
+        return "\n\n".join(blocks)
+    if policy_id:
+        return f"No machine backup policy matched id or root id {policy_id}."
+    return "No machine backup policies found."
+
+
+@mcp.tool()
 async def create_plan(site: str, policy: list[dict]) -> str:
     """Create a protection plan: a policy.protection.total root plus its child policies
     (e.g. policy.backup.machine) in one call, linked via parent_ids. Each dict needs at
@@ -223,7 +331,11 @@ async def create_plan(site: str, policy: list[dict]) -> str:
 @mcp.tool()
 async def update_plan(site: str, policy_id: str, patch: dict) -> str:
     """Patch one field set on an existing policy/plan (e.g. {"enabled": false} to disable
-    it). PATCH /api/policy_management/v4/policies/{policy_id}, body {"subject":{"policy":[patch]}}."""
+    it). PATCH /api/policy_management/v4/policies/{policy_id}, body {"subject":{"policy":[patch]}}.
+    The server's Go type for subject.policy is CompositePolicyChanges (confirmed empirically,
+    16.12: a bare object there fails JSON unmarshal with a 400 naming that type) — the array
+    form is the one that actually deserializes; a 422 PolicySettingsNotSet past that point is
+    a business-rule rejection, not a shape problem with the array wrapping itself."""
     response = await _request(site, "PATCH", f"/api/policy_management/v4/policies/{policy_id}",
                                json_body={"subject": {"policy": [patch]}})
     return _write_result(response)
@@ -245,6 +357,16 @@ async def apply_plan(site: str, policy_id: str, resource_ids: list[str]) -> str:
     response = await _request(site, "POST", "/api/policy_management/v4/applications",
                                json_body={"policy_id": policy_id, "context": {"items": resource_ids}})
     return _write_result(response)
+
+
+@mcp.tool()
+async def list_applications(site: str, policy_id: str) -> str:
+    """Resources (context_id) a plan is currently applied to. GET /api/policy_management/v4/applications
+    filtered by policy_id — needed before revoke_plan (one context_id at a time) or before
+    re-applying the same resource set to a replacement plan."""
+    data = await _get(site, "/api/policy_management/v4/applications", {"policy_id": policy_id})
+    items = data.get("items") if isinstance(data, dict) else data
+    return "\n".join(str(a) for a in (items or [])) or "No applications."
 
 
 @mcp.tool()
@@ -307,10 +429,74 @@ async def list_alerts(site: str = "") -> str:
 
 
 @mcp.tool()
+async def get_alert_raw(site: str = "", resource_name: str = "") -> str:
+    """Full raw JSON of current alerts (details object included, not just title/resourceName
+    as in list_alerts). resource_name narrows to alerts whose details.resourceName contains it
+    (case-insensitive substring); empty returns all. GET /api/alert_manager/v1/alerts."""
+    import json
+    data = await _get(site, "/api/alert_manager/v1/alerts")
+    items = [
+        a for a in (data.get("items") or [])
+        if resource_name.lower() in str((a.get("details") or {}).get("resourceName", "")).lower()
+    ]
+    return json.dumps(items, indent=2, ensure_ascii=False) or "No alerts."
+
+
+@mcp.tool()
 async def list_vaults(site: str = "") -> str:
     """Backup locations known to the management server."""
     data = await _get(site, "/api/vault_manager/v1/vaults")
     return "\n".join(str(v) for v in (data.get("items") or [])) or "No backup locations."
+
+
+@mcp.tool()
+async def get_credential(site: str, credential_id: str) -> str:
+    """One registered credentials object by id (identity/scope, never the secret).
+    GET /api/v1/credentials/{id} — there is no list endpoint. Useful to check
+    which stored identity a plan's destination.location.settings.credentials
+    id actually points to."""
+    import json
+    data = await _get(site, f"/api/v1/credentials/{credential_id}")
+    data.pop("secret", None)
+    data.pop("bytes", None)
+    return json.dumps(data, indent=2, ensure_ascii=False)
+
+
+@mcp.tool()
+async def list_archives(site: str, vault_id: str = "", name: str = "", wildcard: bool = False,
+                        backup_plan_id: str = "", limit: int = 200) -> str:
+    """Backup archives in a vault. GET /api/v1/archives (spec: cb-api.cyberprotect.ru/archives/v1/openapi_vm.json).
+    name filters by archive name; with wildcard=True it accepts * patterns (e.g. "*-KirovWave").
+    Prints id, agent_id (the machine_id delete_archive needs), plan, last backup time and size."""
+    params: dict = {"limit": limit}
+    for key, value in (("vault_id", vault_id), ("name", name), ("backup_plan_id", backup_plan_id)):
+        if value:
+            params[key] = value
+    if wildcard:
+        params["wildcard"] = "true"
+    data = await _get(site, "/api/v1/archives", params)
+    items = data.get("items") or []
+    total = 0
+    lines = []
+    for a in items:
+        size = a.get("size") or 0
+        total += size
+        lines.append(f"{a.get('name')}  plan={a.get('backup_plan_name') or '-'}  last={a.get('last_backup_created_at')}  "
+                     f"size={size / 2**30:.1f}GiB  deleted={a.get('deleted')}  id={a.get('id')}  "
+                     f"vault_id={a.get('vault_id')}  agent_id={a.get('agent_id')}")
+    lines.append(f"total: {len(items)} archives, {total / 2**30:.1f} GiB")
+    return "\n".join(lines) + _more(data, len(items))
+
+
+@mcp.tool()
+async def delete_archive(site: str, vault_id: str, archive_id: str, machine_id: str) -> str:
+    """Delete one backup archive with all its backups. Irreversible — list_archives first to confirm
+    the id and name. machine_id is the agent that performs the deletion (the archive's/vault's agent_id).
+    DELETE /api/v1/archives?vault_id=&archive_id=&machine_id= → 200 {"activity_uuid": ...} on this
+    install (the spec says {"items":[task ids]}); the archive drops out of list_archives within ~30 s."""
+    response = await _request(site, "DELETE", "/api/v1/archives",
+                              params={"vault_id": vault_id, "archive_id": archive_id, "machine_id": machine_id})
+    return _write_result(response)
 
 
 def main() -> None:

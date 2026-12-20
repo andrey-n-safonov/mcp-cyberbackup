@@ -18,3 +18,25 @@ Write tools: create_plan, update_plan, delete_plan, apply_plan, revoke_plan — 
 miss) OpenAPI reference at https://cb-api.cyberprotect.ru — see create_plan's docstring for the
 exact download URL pattern and the two gotchas that differ from the superficially similar Acronis
 Cyber Protect cloud API docs (weekday casing, required destination field).
+
+## Schedule decoding (`get_plan_schedule`)
+
+The public v4 API returns a plan's schedule only inside `settings.plan` → `legacyPlan`, a typed
+tree (`{"__tp", "__tr", "__vl"}`). `get_plan_schedule` unwraps it and decodes the fields below
+(`src/cyberbackup_mcp/schedule.py`, tests in `tests/`). The codes were found by creating test
+plans with each public `scheme` value and reading them back; anything else is shown as `?<n>`.
+
+| Field (unwrapped legacyPlan) | Codes |
+|---|---|
+| `Scheme.Type` | 20 ALWAYS_FULL, 21 ALWAYS_INCREMENTAL, 22 WEEKLY_FULL_DAILY_INCREMENTAL, 5 CUSTOM |
+| `Scheme.Parameters.Items[].Kind.Type` (CUSTOM only) | 0 FULL, 1 INCR (DIFF not verified) |
+| `...Schedule.Type` | 2 DAILY, 4 WEEKLY |
+| `...Alarm.impl.Calendar.Calendar.impl.Days` | bitmask of days **excluded**: SUN 1, MON 2, TUE 4, WED 8, THU 16, FRI 32, SAT 64; 0 = every day |
+| `...Alarm.impl.StartTime` | server-local time unless `UtcBasedSettings` |
+| `Options.BackupOptions.Additional.WeeklyBackupDay` (scheme 22) | 6 = SAT verified, 0 = SUN assumed |
+| `Route.Stages[0]...DeleteOlderBackupsTimePeriod` | `PeriodType` 4 = days |
+| `Options.BackupOptions.IncrementalBackup.CbtUsage` | 0 = USE_IF_ENABLED |
+
+Non-CUSTOM schemes keep one schedule at `Scheme.Parameters.BackupSchedule.Schedule`, with
+`BackupTypeRule` beside `BackupSchedule` (0 for ALWAYS_FULL, 1 otherwise; meaning unknown).
+Tests: `uv run --with pytest pytest -q tests`.
