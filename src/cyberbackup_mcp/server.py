@@ -180,12 +180,43 @@ async def list_resources(site: str = "", name_filter: str = "", type_filter: str
     data = await _get(site, "/api/resource_management/v4/resources", {"limit": limit})
     items = (data.get("items") or [])
     lines = [
-        f"{i.get('name')}  type={i.get('type')}  id={i.get('id')}"
+        f"{i.get('name')}  type={i.get('type')}  id={i.get('id')}{_comment_suffix(i)}"
         for i in items
         if (not type_filter or str(i.get("type", "")).startswith(type_filter))
         and name_filter.lower() in str(i.get("name", "")).lower()
     ]
     return ("\n".join(lines) or "No matching resources.") + _more(data, len(items))
+
+
+def _comment_suffix(item: dict) -> str:
+    # built-in groups carry their own name as comment; show only comments that add something
+    comment = item.get("comment") or ""
+    return f"  comment={comment!r}" if comment and comment != item.get("name") else ""
+
+
+@mcp.tool()
+async def set_resource_comment(site: str, comments: dict[str, str]) -> str:
+    """Set the console comment of resources, e.g. why a VM is or is not backed up.
+    comments maps full resource id (see list_resources) to the new text; "" clears it.
+    Writes PUT /api/resource_manager/v1/epm/resources/{id}/comment (204 on success; verified
+    22.12.2026). Each line of the result shows the previous comment, so overwrites are visible."""
+    data = await _get(site, "/api/resource_management/v4/resources", {"limit": 1000})
+    current = {i.get("id"): i for i in (data.get("items") or [])}
+    lines = []
+    for resource_id, comment in comments.items():
+        item = current.get(resource_id)
+        if item is None:
+            lines.append(f"{resource_id}: not found, skipped")
+            continue
+        previous = item.get("comment") or ""
+        if previous == comment:
+            lines.append(f"{item.get('name')}: unchanged")
+            continue
+        response = await _request(site, "PUT", f"/api/resource_manager/v1/epm/resources/{resource_id}/comment",
+                                  json_body={"comment": comment})
+        status = "ok" if response.status_code == 204 else _write_result(response)
+        lines.append(f"{item.get('name')}: {status} (was {previous!r})")
+    return "\n".join(lines) or "Nothing to do."
 
 
 @mcp.tool()
